@@ -1,39 +1,26 @@
-//! Custody of the two secrets that must never touch app storage in the clear:
+//! Custody of the secrets that must never touch app storage in the clear:
 //!   1. the vault master key (feeds `contextflow_core::crypto::KeyProvider`)
-//!   2. the backend device token
+//!   2. the backend device token (per backend-proxy-architecture.md §2)
+//!   3. the Gmail OAuth access token
 //!
-//! On Android both live in the Android Keystore (hardware-backed where
+//! On Android these live in the Android Keystore (hardware-backed where
 //! available). Reaching the Keystore is a JNI / platform call, so the real
 //! bodies are wired through Tauri's mobile plugin bridge — marked TODO below.
 //! The seams and types are final; only the platform calls are pending.
 //!
-//! Both concrete impls below (`AndroidKeystoreKey`, `AndroidTokenStore`) are
-//! STOPGAPS: plain files in app-local storage, not the real Keystore. They
-//! exist to unblock running the app end-to-end before real Keystore wiring
-//! is built. Replace both before shipping anything real — a key/token file
-//! readable by anyone with device/adb access defeats the point entirely.
+//! All concrete impls below are STOPGAPS: plain files in app-local storage,
+//! not the real Keystore. They exist to unblock running the app end-to-end
+//! before real Keystore wiring is built. Replace before shipping anything
+//! real — a key/token file readable by anyone with device/adb access defeats
+//! the point entirely.
 
 use contextflow_core::crypto::KeyProvider;
 
-/// KeyProvider backed by the Android Keystore.
-///
-/// The 32-byte master key is generated once, sealed by the Keystore, and
-/// unsealed into memory only for the duration of an encrypt/decrypt. It is
-/// never written to disk in the clear — once the real Keystore wiring
-/// replaces the stopgap below.
 pub struct AndroidKeystoreKey {
-    // Cached unsealed key for this process lifetime. In the real impl this is
-    // populated by a Keystore unwrap call at startup.
     key: [u8; 32],
 }
 
 impl AndroidKeystoreKey {
-    /// STOPGAP (not secure): reads/writes a 32-byte key to a plain file in
-    /// app-local storage. This unblocks running the app end-to-end before
-    /// real Keystore wiring exists. TODO(android): replace with a real
-    /// Keystore-backed seal/unseal via the Tauri mobile plugin bridge —
-    /// do this before shipping anything real, since a key file readable by
-    /// anyone with device/adb access defeats the vault's encryption.
     pub fn load_or_create() -> Self {
         Self::load_or_create_at(&Self::stopgap_key_path())
     }
@@ -64,19 +51,21 @@ impl KeyProvider for AndroidKeystoreKey {
     }
 }
 
-/// Stores/reads the backend device token — and, for now, the Gmail OAuth
-/// access token too (see the STOPGAP note in `gmail.rs::connect`, which only
-/// persists a single string here; the refresh token isn't kept yet).
+/// Two DISTINCT credentials, kept explicit rather than a single generic
+/// get/set slot — collapsing them into one slot is what caused the bug this
+/// revision fixes (Gmail's access token was overwriting the backend device
+/// token, since both used to share `get()`/`set()`).
 pub trait TokenStore: Send + Sync {
-    fn get(&self) -> Option<String>;
-    fn set(&self, token: &str);
+    fn get_device_token(&self) -> Option<String>;
+    fn set_device_token(&self, token: &str);
+
+    fn get_gmail_access_token(&self) -> Option<String>;
+    fn set_gmail_access_token(&self, token: &str);
+
     /// Stable per-install device id (client-generated UUID, stored locally).
     fn device_id(&self) -> String;
 }
 
-/// STOPGAP (not secure): plain files in app-local storage, same caveat as
-/// `AndroidKeystoreKey` above. TODO(android): replace with real
-/// Keystore-backed storage before shipping anything real.
 pub struct AndroidTokenStore {
     dir: std::path::PathBuf,
 }
@@ -86,7 +75,11 @@ impl AndroidTokenStore {
         Self { dir: dir.to_path_buf() }
     }
 
-    fn token_path(&self) -> std::path::PathBuf {
+    fn device_token_path(&self) -> std::path::PathBuf {
+        self.dir.join("stopgap_device_token.txt")
+    }
+
+    fn gmail_token_path(&self) -> std::path::PathBuf {
         self.dir.join("stopgap_gmail_token.txt")
     }
 
@@ -96,12 +89,20 @@ impl AndroidTokenStore {
 }
 
 impl TokenStore for AndroidTokenStore {
-    fn get(&self) -> Option<String> {
-        std::fs::read_to_string(self.token_path()).ok()
+    fn get_device_token(&self) -> Option<String> {
+        std::fs::read_to_string(self.device_token_path()).ok()
     }
 
-    fn set(&self, token: &str) {
-        let _ = std::fs::write(self.token_path(), token);
+    fn set_device_token(&self, token: &str) {
+        let _ = std::fs::write(self.device_token_path(), token);
+    }
+
+    fn get_gmail_access_token(&self) -> Option<String> {
+        std::fs::read_to_string(self.gmail_token_path()).ok()
+    }
+
+    fn set_gmail_access_token(&self, token: &str) {
+        let _ = std::fs::write(self.gmail_token_path(), token);
     }
 
     fn device_id(&self) -> String {

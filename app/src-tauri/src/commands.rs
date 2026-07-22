@@ -89,18 +89,26 @@ pub fn dismiss_commitment(
 
 #[tauri::command]
 pub async fn sync_now(state: tauri::State<'_, AppState>) -> Result<usize, String> {
-    let token = state
+    let backend_token = state
         .tokens
-        .get()
-        .ok_or_else(|| "no device token; not registered".to_string())?;
+        .get_device_token()
+        .ok_or_else(|| "no backend device token; not registered".to_string())?;
+
+    let gmail_token = state
+        .tokens
+        .get_gmail_access_token()
+        .ok_or_else(|| "Gmail not connected".to_string())?;
 
     // Bounded recent window on first run (last 90 days) is enforced inside the
     // Gmail client (workflow-1 §3), not here.
-    let emails: Vec<RawEmail> = state.gmail.fetch_recent().await.map_err(|e| e.to_string())?;
+    let emails: Vec<RawEmail> = state
+        .gmail
+        .fetch_recent(&gmail_token)
+        .await
+        .map_err(|e| e.to_string())?;
 
     let mut ingested = 0usize;
     for email in &emails {
-        // 1. Local pre-filter — most mail stops here, no cloud call, no cost.
         let pre = prefilter::evaluate(&EmailPreview {
             sender: &email.sender,
             subject: &email.subject,
@@ -110,18 +118,20 @@ pub async fn sync_now(state: tauri::State<'_, AppState>) -> Result<usize, String
             continue;
         }
 
-        // 2. Cloud extract — only the redacted snippet crosses the network.
         let req = ExtractRequest::subscription(
             ExtractInput {
                 subject: email.subject.clone(),
                 body_snippet: pre.snippet,
                 received_at: email.received_at.clone(),
             },
-            ModelTier::Standard, // premium only when the user toggles per-task
+            ModelTier::Standard,
         );
-        let resp = state.backend.extract(&token, &req).await.map_err(|e| e.to_string())?;
+        let resp = state
+            .backend
+            .extract(&backend_token, &req)
+            .await
+            .map_err(|e| e.to_string())?;
 
-        // 3. Ingest: map + confidence-gate + store + log (all in core).
         if let Some(extraction) = resp.extraction {
             if resp.match_.0 {
                 contextflow_core::ingest_extraction(
