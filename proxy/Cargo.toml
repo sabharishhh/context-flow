@@ -1,0 +1,23 @@
+[package]
+name = "contextflow-proxy"
+version = "0.1.0"
+edition = "2021"
+description = "ContextFlow backend proxy — device auth, per-device rate limiting, and forwarding subscription-detection extraction to the cloud model. Implements backend-proxy-architecture.md §2-4."
+
+# Versions pinned to build on the sandbox's cargo 1.75. On a normal dev machine
+# these can float (^). ureq (blocking, rustls, tiny tree) is used for the model
+# call inside spawn_blocking, avoiding reqwest's edition2024 transitive subtree.
+[dependencies]
+axum = "=0.7.5"
+tokio = { version = "=1.38.0", features = ["rt-multi-thread", "macros", "sync", "time"] }
+serde = { version = "=1.0.210", features = ["derive"] }
+serde_json = "=1.0.128"
+ureq = { version = "=2.10.1", features = ["json", "tls"], default-features = false }
+uuid = { version = "=1.10.0", features = ["v4"] }
+thiserror = "=1.0.63"
+tracing = "=0.1.40"
+tracing-subscriber = "=0.3.18"
+
+[dev-dependencies]
+tower = { version = "=0.4.13", features = ["util"] }
+http-body-util = "=0.1.2"
