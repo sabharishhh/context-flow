@@ -89,23 +89,45 @@ pub fn dismiss_commitment(
 
 #[tauri::command]
 pub async fn sync_now(state: tauri::State<'_, AppState>) -> Result<usize, String> {
-    let backend_token = state
-        .tokens
-        .get_device_token()
-        .ok_or_else(|| "no backend device token; not registered".to_string())?;
+    eprintln!("CF_DEBUG: sync_now started");
+
+    let backend_token = match state.tokens.get_device_token() {
+        Some(t) => {
+            eprintln!("CF_DEBUG: using existing device token");
+            t
+        }
+        None => {
+            eprintln!("CF_DEBUG: no device token, registering...");
+            let device_id = state.tokens.device_id();
+            let resp = state
+                .backend
+                .register(&device_id)
+                .await
+                .map_err(|e| {
+                    eprintln!("CF_DEBUG: register FAILED: {e}");
+                    e.to_string()
+                })?;
+            eprintln!("CF_DEBUG: register succeeded, token stored");
+            state.tokens.set_device_token(&resp.device_token);
+            resp.device_token
+        }
+    };
 
     let gmail_token = state
         .tokens
         .get_gmail_access_token()
         .ok_or_else(|| "Gmail not connected".to_string())?;
+    eprintln!("CF_DEBUG: have gmail token, calling fetch_recent...");
 
-    // Bounded recent window on first run (last 90 days) is enforced inside the
-    // Gmail client (workflow-1 §3), not here.
     let emails: Vec<RawEmail> = state
         .gmail
         .fetch_recent(&gmail_token)
         .await
-        .map_err(|e| e.to_string())?;
+        .map_err(|e| {
+            eprintln!("CF_DEBUG: fetch_recent FAILED: {e}");
+            e.to_string()
+        })?;
+    eprintln!("CF_DEBUG: fetch_recent returned {} emails", emails.len());
 
     let mut ingested = 0usize;
     for email in &emails {
@@ -117,6 +139,7 @@ pub async fn sync_now(state: tauri::State<'_, AppState>) -> Result<usize, String
         if !pre.passed {
             continue;
         }
+        eprintln!("CF_DEBUG: calling extract for email id={}", email.id);
 
         let req = ExtractRequest::subscription(
             ExtractInput {
@@ -130,7 +153,10 @@ pub async fn sync_now(state: tauri::State<'_, AppState>) -> Result<usize, String
             .backend
             .extract(&backend_token, &req)
             .await
-            .map_err(|e| e.to_string())?;
+            .map_err(|e| {
+                eprintln!("CF_DEBUG: extract FAILED: {e}");
+                e.to_string()
+            })?;
 
         if let Some(extraction) = resp.extraction {
             if resp.match_.0 {
@@ -145,6 +171,7 @@ pub async fn sync_now(state: tauri::State<'_, AppState>) -> Result<usize, String
             }
         }
     }
+    eprintln!("CF_DEBUG: sync_now finished, ingested={ingested}");
     Ok(ingested)
 }
 

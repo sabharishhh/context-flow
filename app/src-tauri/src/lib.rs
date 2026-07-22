@@ -22,10 +22,22 @@ use keystore::{AndroidKeystoreKey, AndroidTokenStore, TokenStore};
 
 /// Base URL of the backend proxy. In real builds this is a compile-time env or
 /// a config value — never a hardcoded secret (there's no secret here anyway).
-const PROXY_BASE_URL_FALLBACK: &str = "http://localhost:8787";
-
 fn proxy_base_url() -> String {
-    std::env::var("CONTEXTFLOW_PROXY_URL").unwrap_or_else(|_| PROXY_BASE_URL_FALLBACK.to_string())
+    if let Ok(v) = std::env::var("CONTEXTFLOW_PROXY_URL") {
+        return v;
+    }
+    // Env vars set on the host machine never reach the Android app process —
+    // it runs in its own sandbox on the emulator/device. So the dev default
+    // has to be baked in per-platform instead of relying on env alone.
+    // 10.0.2.2 is the Android emulator's special alias for the host machine.
+    #[cfg(target_os = "android")]
+    {
+        "http://10.0.2.2:8787".to_string()
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        "http://localhost:8787".to_string()
+    }
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
