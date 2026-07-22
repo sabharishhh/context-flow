@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>ContextFlow — MVP Mockup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0F1116;
+    --surface:#1B1E27;
+    --surface-raised:#242835;
+    --border:#2E323F;
+    --text-primary:#EDEEF2;
+    --text-secondary:#8B8F9C;
+    --text-tertiary:#5C606C;
+    --accent-confirmed:#4FBF8B;
+    --accent-pending:#E0A458;
+    --accent-dismissed:#5C606C;
+    --sans: 'Inter', -apple-system, sans-serif;
+    --mono: 'JetBrains Mono', monospace;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    background:#080910;
+    font-family:var(--sans);
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:40px 20px;
+  }
+  .phone{
+    width:380px;
+    height:780px;
+    background:var(--bg);
+    border-radius:44px;
+    border:10px solid #05060A;
+    box-shadow:0 40px 80px -20px rgba(0,0,0,0.7), 0 0 0 1px #1a1c24;
+    overflow:hidden;
+    position:relative;
+    display:flex;
+    flex-direction:column;
+  }
+  .statusbar{
+    height:44px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:0 24px;
+    font-family:var(--mono);
+    font-size:13px;
+    color:var(--text-secondary);
+    flex-shrink:0;
+  }
+  .screen{
+    flex:1;
+    display:none;
+    flex-direction:column;
+    overflow-y:auto;
+    animation:fadein .35s ease;
+  }
+  .screen.active{display:flex;}
+  @keyframes fadein{from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:translateY(0);}}
+
+  /* ---- Connect screen ---- */
+  #connect{justify-content:center; align-items:center; text-align:center; padding:0 32px; gap:28px;}
+  .mark{
+    width:56px; height:56px;
+    border-radius:16px;
+    background:linear-gradient(155deg, var(--accent-confirmed), #2E8F63);
+    display:flex; align-items:center; justify-content:center;
+    font-family:var(--mono); font-weight:600; font-size:22px; color:#08120D;
+  }
+  #connect h1{font-size:22px; font-weight:600; letter-spacing:-0.01em;}
+  #connect p{color:var(--text-secondary); font-size:14.5px; line-height:1.55; max-width:280px;}
+  .scope-line{
+    display:flex; align-items:center; gap:8px;
+    font-size:12.5px; color:var(--text-tertiary);
+    font-family:var(--mono);
+    border:1px solid var(--border);
+    border-radius:10px;
+    padding:10px 14px;
+    text-align:left;
+  }
+  .btn-primary{
+    width:100%;
+    background:var(--text-primary);
+    color:#0F1116;
+    border:none;
+    border-radius:14px;
+    padding:15px 0;
+    font-family:var(--sans);
+    font-weight:600;
+    font-size:15px;
+    cursor:pointer;
+  }
+  .btn-primary:active{transform:scale(0.98);}
+  .fineprint{font-size:11.5px; color:var(--text-tertiary); max-width:260px; line-height:1.5;}
+
+  /* ---- Vault screen ---- */
+  #vault{padding:0 20px 24px;}
+  .topbar{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:8px 0 18px;
+  }
+  .wordmark{font-family:var(--mono); font-weight:600; font-size:15px; letter-spacing:-0.02em;}
+  .wordmark span{color:var(--accent-confirmed);}
+  .summary{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:18px;
+    padding:20px;
+    margin-bottom:22px;
+  }
+  .summary-label{font-size:12.5px; color:var(--text-secondary); margin-bottom:6px;}
+  .summary-amount{font-family:var(--mono); font-size:30px; font-weight:600; letter-spacing:-0.02em;}
+  .summary-amount span{font-size:15px; color:var(--text-secondary); font-weight:400;}
+  .summary-sub{font-size:12.5px; color:var(--text-tertiary); margin-top:6px;}
+
+  .filter-row{display:flex; gap:8px; margin-bottom:16px;}
+  .chip{
+    font-family:var(--sans); font-size:12.5px; font-weight:500;
+    padding:7px 13px; border-radius:100px;
+    border:1px solid var(--border); color:var(--text-secondary);
+    cursor:pointer; white-space:nowrap;
+  }
+  .chip.on{background:var(--surface-raised); color:var(--text-primary); border-color:var(--surface-raised);}
+
+  .section-label{
+    font-size:11.5px; text-transform:uppercase; letter-spacing:.06em;
+    color:var(--text-tertiary); margin:18px 0 10px; font-weight:600;
+  }
+
+  .entry{
+    display:flex; align-items:center; gap:14px;
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:16px;
+    padding:14px 16px;
+    margin-bottom:10px;
+    cursor:default;
+  }
+  .entry.clickable{cursor:pointer;}
+  .entry.clickable:active{transform:scale(0.985);}
+  .ring{flex-shrink:0; width:34px; height:34px;}
+  .entry-body{flex:1; min-width:0;}
+  .entry-name{font-size:14.5px; font-weight:600; margin-bottom:2px;}
+  .entry-meta{font-size:12px; color:var(--text-secondary); display:flex; gap:6px; align-items:center;}
+  .entry-amount{font-family:var(--mono); font-size:14.5px; font-weight:500; text-align:right; flex-shrink:0;}
+  .entry-amount small{display:block; font-family:var(--sans); font-size:10.5px; color:var(--text-tertiary); font-weight:400; margin-top:2px;}
+  .status-dot{width:6px; height:6px; border-radius:50%; flex-shrink:0;}
+  .dismissed .entry-name, .dismissed .entry-amount{color:var(--text-tertiary);}
+  .dismissed{opacity:0.55;}
+
+  /* ---- Confirm sheet ---- */
+  .sheet-overlay{
+    position:absolute; inset:0; background:rgba(5,6,10,0.6);
+    display:none; align-items:flex-end; z-index:10;
+  }
+  .sheet-overlay.active{display:flex;}
+  .sheet{
+    width:100%; background:var(--surface-raised);
+    border-radius:24px 24px 0 0;
+    padding:26px 22px 30px;
+    border-top:1px solid var(--border);
+    animation:slideup .3s ease;
+  }
+  @keyframes slideup{from{transform:translateY(100%);} to{transform:translateY(0);}}
+  .sheet-tag{
+    display:inline-flex; align-items:center; gap:6px;
+    font-size:11.5px; font-family:var(--mono); color:var(--accent-pending);
+    border:1px solid rgba(224,164,88,0.3); background:rgba(224,164,88,0.08);
+    padding:4px 10px; border-radius:100px; margin-bottom:16px;
+  }
+  .sheet h2{font-size:19px; font-weight:600; margin-bottom:4px;}
+  .sheet .sheet-amount{font-family:var(--mono); font-size:15px; color:var(--text-secondary); margin-bottom:18px;}
+  .sheet-detail{
+    font-size:13px; color:var(--text-secondary); line-height:1.6;
+    background:var(--bg); border:1px solid var(--border);
+    border-radius:12px; padding:14px; margin-bottom:20px;
+  }
+  .sheet-detail b{color:var(--text-primary); font-weight:500;}
+  .sheet-actions{display:flex; gap:10px;}
+  .btn-confirm{
+    flex:1; background:var(--accent-confirmed); color:#08150F;
+    border:none; border-radius:13px; padding:14px 0;
+    font-family:var(--sans); font-weight:600; font-size:14.5px; cursor:pointer;
+  }
+  .btn-reject{
+    flex:1; background:transparent; color:var(--text-secondary);
+    border:1px solid var(--border); border-radius:13px; padding:14px 0;
+    font-family:var(--sans); font-weight:600; font-size:14.5px; cursor:pointer;
+  }
+  .btn-confirm:active, .btn-reject:active{transform:scale(0.97);}
+</style>
+</head>
+<body>
+
+<div class="phone">
+  <div class="statusbar"><span>9:41</span><span>●●●●●</span></div>
+
+  <!-- CONNECT SCREEN -->
+  <div class="screen active" id="connect">
+    <div class="mark">CF</div>
+    <h1>Find what's quietly billing you</h1>
+    <p>ContextFlow reads renewal and receipt emails to surface every recurring charge — nothing else.</p>
+    <div class="scope-line">🔒 &nbsp;Read-only access · last 90 days · never modifies your mail</div>
+    <button class="btn-primary" onclick="goVault()">Connect Gmail</button>
+    <div class="fineprint">Detections happen off-device for now. Email content isn't stored — only what's confirmed here is kept, on your device.</div>
+  </div>
+
+  <!-- VAULT SCREEN -->
+  <div class="screen" id="vault">
+    <div class="topbar">
+      <div class="wordmark">Context<span>Flow</span></div>
+      <div style="font-size:11.5px; color:var(--text-tertiary); font-family:var(--mono);">1 pending</div>
+    </div>
+
+    <div class="summary">
+      <div class="summary-label">Confirmed recurring spend</div>
+      <div class="summary-amount">$79.98<span> /mo</span></div>
+      <div class="summary-sub">across 3 confirmed subscriptions · 1 waiting on you</div>
+    </div>
+
+    <div class="filter-row">
+      <div class="chip on">All</div>
+      <div class="chip">Needs review</div>
+      <div class="chip">Dismissed</div>
+    </div>
+
+    <div class="section-label">Needs your review</div>
+    <div class="entry clickable" onclick="openSheet()">
+      <svg class="ring" viewBox="0 0 36 36">
+        <circle cx="18" cy="18" r="15" fill="none" stroke="var(--border)" stroke-width="3"/>
+        <circle cx="18" cy="18" r="15" fill="none" stroke="var(--accent-pending)" stroke-width="3"
+          stroke-dasharray="94.2" stroke-dashoffset="27.3" stroke-linecap="round" transform="rotate(-90 18 18)"/>
+      </svg>
+      <div class="entry-body">
+        <div class="entry-name">Anytime Fitness</div>
+        <div class="entry-meta"><span class="status-dot" style="background:var(--accent-pending)"></span>71% confident · charges in 20 days</div>
+      </div>
+      <div class="entry-amount">$39.00<small>monthly</small></div>
+    </div>
+
+    <div class="section-label">Confirmed</div>
+    <div class="entry">
+      <svg class="ring" viewBox="0 0 36 36">
+        <circle cx="18" cy="18" r="15" fill="none" stroke="var(--border)" stroke-width="3"/>
+        <circle cx="18" cy="18" r="15" fill="none" stroke="var(--accent-confirmed)" stroke-width="3"
+          stroke-dasharray="94.2" stroke-dashoffset="3.8" stroke-linecap="round" transform="rotate(-90 18 18)"/>
+      </svg>
+      <div class="entry-body">
+        <div class="entry-name">Adobe Creative Cloud</div>
+        <div class="entry-meta"><span class="status-dot" style="background:var(--accent-confirmed)"></span>96% confident · charges in 3 days</div>
+      </div>
+      <div class="entry-amount">$54.99<small>monthly</small></div>
+    </div>
+    <div class="entry">
+      <svg class="ring" viewBox="0 0 36 36">
+        <circle cx="18" cy="18" r="15" fill="none" stroke="var(--border)" stroke-width="3"/>
+        <circle cx="18" cy="18" r="15" fill="none" stroke="var(--accent-confirmed)" stroke-width="3"
+          stroke-dasharray="94.2" stroke-dashoffset="1.9" stroke-linecap="round" transform="rotate(-90 18 18)"/>
+      </svg>
+      <div class="entry-body">
+        <div class="entry-name">Spotify Premium</div>
+        <div class="entry-meta"><span class="status-dot" style="background:var(--accent-confirmed)"></span>98% confident · charges in 9 days</div>
+      </div>
+      <div class="entry-amount">$11.99<small>monthly</small></div>
+    </div>
+    <div class="entry">
+      <svg class="ring" viewBox="0 0 36 36">
+        <circle cx="18" cy="18" r="15" fill="none" stroke="var(--border)" stroke-width="3"/>
+        <circle cx="18" cy="18" r="15" fill="none" stroke="var(--accent-confirmed)" stroke-width="3"
+          stroke-dasharray="94.2" stroke-dashoffset="6.6" stroke-linecap="round" transform="rotate(-90 18 18)"/>
+      </svg>
+      <div class="entry-body">
+        <div class="entry-name">Coursera Plus</div>
+        <div class="entry-meta"><span class="status-dot" style="background:var(--accent-confirmed)"></span>93% confident · renews in 140 days</div>
+      </div>
+      <div class="entry-amount">$59.00<small>yearly</small></div>
+    </div>
+
+    <div class="section-label">Dismissed</div>
+    <div class="entry dismissed">
+      <svg class="ring" viewBox="0 0 36 36">
+        <circle cx="18" cy="18" r="15" fill="none" stroke="var(--border)" stroke-width="3"/>
+      </svg>
+      <div class="entry-body">
+        <div class="entry-name">Duolingo Super</div>
+        <div class="entry-meta"><span class="status-dot" style="background:var(--accent-dismissed)"></span>you dismissed this</div>
+      </div>
+      <div class="entry-amount">$12.99<small>monthly</small></div>
+    </div>
+  </div>
+
+  <!-- CONFIRM SHEET -->
+  <div class="sheet-overlay" id="sheetOverlay">
+    <div class="sheet">
+      <div class="sheet-tag">● Needs review — 71% confident</div>
+      <h2>Anytime Fitness</h2>
+      <div class="sheet-amount">$39.00 / month · next charge in 20 days</div>
+      <div class="sheet-detail">
+        Detected from a receipt email dated <b>3 days ago</b>. Confidence is lower because the billing frequency wasn't stated explicitly — ContextFlow inferred "monthly" from the past two charges.
+      </div>
+      <div class="sheet-actions">
+        <button class="btn-reject" onclick="closeSheet(false)">Not a subscription</button>
+        <button class="btn-confirm" onclick="closeSheet(true)">Confirm</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  function goVault(){
+    document.getElementById('connect').classList.remove('active');
+    document.getElementById('vault').classList.add('active');
+  }
+  function openSheet(){
+    document.getElementById('sheetOverlay').classList.add('active');
+  }
+  function closeSheet(confirmed){
+    document.getElementById('sheetOverlay').classList.remove('active');
+    if(confirmed){
+      const entry = document.querySelector('#vault .entry.clickable');
+      entry.classList.remove('clickable');
+      entry.removeAttribute('onclick');
+      entry.querySelector('.entry-meta').innerHTML = '<span class="status-dot" style="background:var(--accent-confirmed)"></span>confirmed · charges in 20 days';
+      entry.querySelectorAll('circle')[1].setAttribute('stroke','var(--accent-confirmed)');
+      document.querySelector('.summary-amount').innerHTML = '$118.98<span> /mo</span>';
+      document.querySelector('.summary-sub').textContent = 'across 4 confirmed subscriptions · nothing pending';
+      document.querySelector('.topbar div:last-child').textContent = '0 pending';
+    }
+  }
+</script>
+
+</body>
+</html>

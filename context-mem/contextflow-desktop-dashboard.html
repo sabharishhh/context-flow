@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>ContextFlow — Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0F1116;
+    --surface:#1B1E27;
+    --surface-raised:#242835;
+    --border:#2E323F;
+    --text-primary:#EDEEF2;
+    --text-secondary:#8B8F9C;
+    --text-tertiary:#5C606C;
+    --accent-confirmed:#4FBF8B;
+    --accent-pending:#E0A458;
+    --accent-dismissed:#5C606C;
+    --sans:'Inter', -apple-system, sans-serif;
+    --mono:'JetBrains Mono', monospace;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    background:var(--bg);
+    font-family:var(--sans);
+    color:var(--text-primary);
+    display:flex;
+    min-height:100vh;
+  }
+
+  /* ---- Sidebar ---- */
+  .sidebar{
+    width:236px; flex-shrink:0;
+    border-right:1px solid var(--border);
+    padding:24px 18px;
+    display:flex; flex-direction:column;
+  }
+  .wordmark{font-family:var(--mono); font-weight:600; font-size:15px; letter-spacing:-0.02em; padding:0 8px; margin-bottom:32px;}
+  .wordmark span{color:var(--accent-confirmed);}
+  .nav-group-label{font-size:10.5px; text-transform:uppercase; letter-spacing:.07em; color:var(--text-tertiary); font-weight:600; padding:0 8px; margin-bottom:8px;}
+  .nav-item{
+    display:flex; align-items:center; gap:10px;
+    padding:9px 10px; border-radius:9px; margin-bottom:2px;
+    font-size:13.5px; color:var(--text-secondary); font-weight:500;
+    cursor:pointer;
+  }
+  .nav-item .dot{width:6px; height:6px; border-radius:50%; background:var(--text-tertiary); flex-shrink:0;}
+  .nav-item.active{background:var(--surface-raised); color:var(--text-primary);}
+  .nav-item.active .dot{background:var(--accent-confirmed);}
+  .nav-item:hover:not(.active){background:var(--surface);}
+  .sidebar-footer{
+    margin-top:auto; border-top:1px solid var(--border); padding-top:16px;
+  }
+  .model-toggle{
+    display:flex; align-items:center; justify-content:space-between;
+    background:var(--surface); border:1px solid var(--border); border-radius:11px;
+    padding:11px 13px; font-size:12px;
+  }
+  .model-toggle-label{color:var(--text-secondary); line-height:1.4;}
+  .model-toggle-label b{color:var(--text-primary); display:block; font-size:12.5px; font-weight:600;}
+  .switch{width:32px; height:18px; background:var(--border); border-radius:100px; position:relative; flex-shrink:0; margin-left:10px;}
+  .switch::after{content:''; width:14px; height:14px; background:var(--text-secondary); border-radius:50%; position:absolute; top:2px; left:2px;}
+
+  /* ---- Main ---- */
+  .main{flex:1; padding:32px 40px; overflow-y:auto; max-width:1120px;}
+  .header{display:flex; align-items:flex-end; justify-content:space-between; margin-bottom:28px;}
+  .header h1{font-size:22px; font-weight:600; letter-spacing:-0.01em; margin-bottom:5px;}
+  .header p{font-size:13.5px; color:var(--text-secondary);}
+  .connector-pill{
+    display:flex; align-items:center; gap:7px;
+    font-family:var(--mono); font-size:11.5px; color:var(--accent-confirmed);
+    border:1px solid rgba(79,191,139,0.25); background:rgba(79,191,139,0.07);
+    padding:6px 12px; border-radius:100px;
+  }
+  .connector-pill .dot{width:6px; height:6px; border-radius:50%; background:var(--accent-confirmed);}
+
+  .stat-row{display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-bottom:30px;}
+  .stat-card{background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:20px;}
+  .stat-label{font-size:12px; color:var(--text-secondary); margin-bottom:8px;}
+  .stat-value{font-family:var(--mono); font-size:26px; font-weight:600; letter-spacing:-0.02em;}
+  .stat-value span{font-size:13px; color:var(--text-secondary); font-weight:400;}
+  .stat-sub{font-size:11.5px; color:var(--text-tertiary); margin-top:6px;}
+  .stat-card.warn .stat-value{color:var(--accent-pending);}
+
+  .table-wrap{background:var(--surface); border:1px solid var(--border); border-radius:16px; overflow:hidden;}
+  table{width:100%; border-collapse:collapse;}
+  thead th{
+    text-align:left; font-size:11px; text-transform:uppercase; letter-spacing:.05em;
+    color:var(--text-tertiary); font-weight:600; padding:13px 20px;
+    border-bottom:1px solid var(--border);
+  }
+  tbody td{padding:14px 20px; font-size:13.5px; border-bottom:1px solid var(--border); vertical-align:middle;}
+  tbody tr:last-child td{border-bottom:none;}
+  tbody tr{cursor:pointer;}
+  tbody tr:hover td{background:var(--surface-raised);}
+  tbody tr.dismissed{opacity:0.5;}
+  .vendor-cell{display:flex; align-items:center; gap:10px; font-weight:500;}
+  .amount-cell{font-family:var(--mono);}
+  .amount-cell small{color:var(--text-tertiary); font-family:var(--sans); margin-left:5px;}
+  .conf-cell{display:flex; align-items:center; gap:8px;}
+  .conf-bar{width:52px; height:5px; border-radius:3px; background:var(--border); overflow:hidden;}
+  .conf-fill{height:100%; border-radius:3px;}
+  .status-badge{
+    display:inline-flex; align-items:center; gap:6px;
+    font-size:11.5px; font-weight:500; padding:4px 10px; border-radius:100px;
+  }
+  .status-badge.confirmed{color:var(--accent-confirmed); background:rgba(79,191,139,0.1);}
+  .status-badge.pending{color:var(--accent-pending); background:rgba(224,164,88,0.1);}
+  .status-badge.dismissed{color:var(--text-tertiary); background:rgba(92,96,108,0.12);}
+  .row-actions{display:flex; gap:6px;}
+  .mini-btn{
+    font-family:var(--sans); font-size:12px; font-weight:500;
+    padding:6px 11px; border-radius:8px; cursor:pointer; border:1px solid transparent;
+  }
+  .mini-btn.confirm{background:var(--accent-confirmed); color:#08150F;}
+  .mini-btn.reject{background:transparent; color:var(--text-secondary); border-color:var(--border);}
+
+  /* ---- Detail panel ---- */
+  .panel-overlay{
+    position:fixed; inset:0; background:rgba(5,6,10,0.55);
+    display:none; align-items:stretch; justify-content:flex-end; z-index:20;
+  }
+  .panel-overlay.active{display:flex;}
+  .panel{
+    width:380px; background:var(--surface-raised); height:100%;
+    padding:28px 26px; border-left:1px solid var(--border);
+    animation:slidein .25s ease;
+  }
+  @keyframes slidein{from{transform:translateX(100%);} to{transform:translateX(0);}}
+  .panel-tag{
+    display:inline-flex; align-items:center; gap:6px;
+    font-size:11.5px; font-family:var(--mono); color:var(--accent-pending);
+    border:1px solid rgba(224,164,88,0.3); background:rgba(224,164,88,0.08);
+    padding:4px 10px; border-radius:100px; margin-bottom:18px;
+  }
+  .panel h2{font-size:20px; font-weight:600; margin-bottom:5px;}
+  .panel .panel-amount{font-family:var(--mono); font-size:14.5px; color:var(--text-secondary); margin-bottom:22px;}
+  .panel-detail{
+    font-size:13px; color:var(--text-secondary); line-height:1.65;
+    background:var(--bg); border:1px solid var(--border);
+    border-radius:12px; padding:15px; margin-bottom:24px;
+  }
+  .panel-detail b{color:var(--text-primary); font-weight:500;}
+  .panel-actions{display:flex; gap:10px;}
+  .btn-confirm{flex:1; background:var(--accent-confirmed); color:#08150F; border:none; border-radius:12px; padding:13px 0; font-family:var(--sans); font-weight:600; font-size:14px; cursor:pointer;}
+  .btn-reject{flex:1; background:transparent; color:var(--text-secondary); border:1px solid var(--border); border-radius:12px; padding:13px 0; font-family:var(--sans); font-weight:600; font-size:14px; cursor:pointer;}
+</style>
+</head>
+<body>
+
+<div class="sidebar">
+  <div class="wordmark">Context<span>Flow</span></div>
+  <div class="nav-group-label">Workspace</div>
+  <div class="nav-item active"><span class="dot"></span>Vault</div>
+  <div class="nav-item"><span class="dot"></span>Connectors</div>
+  <div class="sidebar-footer">
+    <div class="model-toggle">
+      <div class="model-toggle-label"><b>Standard model</b>used for detection</div>
+      <div class="switch"></div>
+    </div>
+  </div>
+</div>
+
+<div class="main">
+  <div class="header">
+    <div>
+      <h1>Vault</h1>
+      <p>Recurring charges detected from your inbox — nothing else is stored.</p>
+    </div>
+    <div class="connector-pill"><span class="dot"></span>Gmail connected</div>
+  </div>
+
+  <div class="stat-row">
+    <div class="stat-card">
+      <div class="stat-label">Confirmed recurring spend</div>
+      <div class="stat-value" id="statAmount">$79.98<span> /mo</span></div>
+      <div class="stat-sub" id="statSub">across 3 confirmed subscriptions</div>
+    </div>
+    <div class="stat-card warn">
+      <div class="stat-label">Needs your review</div>
+      <div class="stat-value" id="statPending">1</div>
+      <div class="stat-sub">detected in the last 3 days</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Tracking since</div>
+      <div class="stat-value" style="font-size:20px;">90-day scan</div>
+      <div class="stat-sub">last synced 4 minutes ago</div>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Vendor</th><th>Amount</th><th>Confidence</th><th>Next charge</th><th>Status</th><th></th></tr>
+      </thead>
+      <tbody>
+        <tr onclick="openPanel()">
+          <td class="vendor-cell">Anytime Fitness</td>
+          <td class="amount-cell">$39.00<small>/mo</small></td>
+          <td><div class="conf-cell"><div class="conf-bar"><div class="conf-fill" style="width:71%; background:var(--accent-pending);"></div></div>71%</div></td>
+          <td>in 20 days</td>
+          <td><span class="status-badge pending">Needs review</span></td>
+          <td><div class="row-actions" onclick="event.stopPropagation()">
+            <div class="mini-btn confirm" onclick="confirmRow()">Confirm</div>
+            <div class="mini-btn reject" onclick="rejectRow(this)">Reject</div>
+          </div></td>
+        </tr>
+        <tr>
+          <td class="vendor-cell">Adobe Creative Cloud</td>
+          <td class="amount-cell">$54.99<small>/mo</small></td>
+          <td><div class="conf-cell"><div class="conf-bar"><div class="conf-fill" style="width:96%; background:var(--accent-confirmed);"></div></div>96%</div></td>
+          <td>in 3 days</td>
+          <td><span class="status-badge confirmed">Confirmed</span></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td class="vendor-cell">Spotify Premium</td>
+          <td class="amount-cell">$11.99<small>/mo</small></td>
+          <td><div class="conf-cell"><div class="conf-bar"><div class="conf-fill" style="width:98%; background:var(--accent-confirmed);"></div></div>98%</div></td>
+          <td>in 9 days</td>
+          <td><span class="status-badge confirmed">Confirmed</span></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td class="vendor-cell">Coursera Plus</td>
+          <td class="amount-cell">$59.00<small>/yr</small></td>
+          <td><div class="conf-cell"><div class="conf-bar"><div class="conf-fill" style="width:93%; background:var(--accent-confirmed);"></div></div>93%</div></td>
+          <td>in 140 days</td>
+          <td><span class="status-badge confirmed">Confirmed</span></td>
+          <td></td>
+        </tr>
+        <tr class="dismissed">
+          <td class="vendor-cell">Duolingo Super</td>
+          <td class="amount-cell">$12.99<small>/mo</small></td>
+          <td><div class="conf-cell"><div class="conf-bar"><div class="conf-fill" style="width:0%;"></div></div>—</div></td>
+          <td>—</td>
+          <td><span class="status-badge dismissed">Dismissed</span></td>
+          <td></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="panel-overlay" id="panelOverlay">
+  <div class="panel">
+    <div class="panel-tag">● Needs review — 71% confident</div>
+    <h2>Anytime Fitness</h2>
+    <div class="panel-amount">$39.00 / month · next charge in 20 days</div>
+    <div class="panel-detail">
+      Detected from a receipt email dated <b>3 days ago</b>. Confidence is lower because the billing frequency wasn't stated explicitly — inferred "monthly" from the past two charges.
+    </div>
+    <div class="panel-actions">
+      <button class="btn-reject" onclick="rejectRow(); closePanel();">Not a subscription</button>
+      <button class="btn-confirm" onclick="confirmRow(); closePanel();">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  function openPanel(){ document.getElementById('panelOverlay').classList.add('active'); }
+  function closePanel(){ document.getElementById('panelOverlay').classList.remove('active'); }
+
+  function confirmRow(){
+    const row = document.querySelector('tbody tr');
+    row.removeAttribute('onclick');
+    row.querySelector('.status-badge').className = 'status-badge confirmed';
+    row.querySelector('.status-badge').textContent = 'Confirmed';
+    row.querySelector('.conf-fill').style.background = 'var(--accent-confirmed)';
+    row.querySelector('.row-actions').remove();
+    document.getElementById('statAmount').innerHTML = '$118.98<span> /mo</span>';
+    document.getElementById('statSub').textContent = 'across 4 confirmed subscriptions';
+    document.getElementById('statPending').textContent = '0';
+  }
+  function rejectRow(){
+    const row = document.querySelector('tbody tr');
+    row.classList.add('dismissed');
+    row.removeAttribute('onclick');
+    row.querySelector('.status-badge').className = 'status-badge dismissed';
+    row.querySelector('.status-badge').textContent = 'Dismissed';
+    const actions = row.querySelector('.row-actions');
+    if(actions) actions.remove();
+    document.getElementById('statPending').textContent = '0';
+  }
+</script>
+
+</body>
+</html>

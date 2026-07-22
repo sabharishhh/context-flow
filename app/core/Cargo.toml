@@ -1,0 +1,19 @@
+[package]
+name = "contextflow-core"
+version = "0.1.0"
+edition = "2021"
+description = "ContextFlow app core: local encrypted vault, local pre-filter, and the client side of the backend extraction contract. Platform-agnostic; no network or Tauri deps."
+
+# NOTE: versions pinned exact only to keep this crate building on the sandbox's
+# cargo 1.75. On a normal dev machine these can float (^) again.
+[dependencies]
+serde = { version = "=1.0.210", features = ["derive"] }
+serde_json = "=1.0.128"
+aes-gcm = "=0.10.3"
+rand = "=0.8.5"
+chrono = { version = "=0.4.38", features = ["serde"] }
+uuid = { version = "=1.10.0", features = ["v4", "serde"] }
+thiserror = "=1.0.63"
+
+[dev-dependencies]
+tempfile = "=3.10.1"

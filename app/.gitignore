@@ -1,0 +1,37 @@
+.DS_Store
+node_modules
+/build
+/.svelte-kit
+/package
+.env
+.env.*
+!.env.example
+vite.config.js.timestamp-*
+vite.config.ts.timestamp-*
+
+# Rust
+target/
+Cargo.lock.bak
+
+# Android — fully regenerated, never commit
+app/src-tauri/gen/
+
+# Node / Vite / SvelteKit
+app/node_modules/
+app/.svelte-kit/
+app/build/
+app/dist/
+
+# Secrets — never commit, ever
+*.env
+.env.local
+**/*.keystore
+!**/debug.keystore.example
+
+# OS noise
+.DS_Store
+
+# Editor
+.vscode/*
+!.vscode/extensions.json
+.idea/
